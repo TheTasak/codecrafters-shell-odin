@@ -215,6 +215,8 @@ jobs :: proc(background_jobs: ^[dynamic]Job) -> Output {
     sb := strings.builder_make()
     defer strings.builder_destroy(&sb)
 
+    reap_jobs(background_jobs)
+
     for job, index in background_jobs {
         most_recent_symbol : string
         if index == len(background_jobs)-1 {
@@ -285,6 +287,7 @@ reap_jobs :: proc(running_jobs: ^[dynamic]Job) {
         if err != nil {
             continue
         }
+        fmt.printfln("%x", state)
 
         if state.exited {
             job.status = "Done"
