@@ -11,7 +11,7 @@ main :: proc() {
     defer delete(background_jobs)
 
     for {
-        reap_jobs(&background_jobs)
+        fmt.printf("%s", reap_jobs(&background_jobs))
         buf, _ := read_console(&registered_completions)
         query := strings.trim(buf, " ")
         args := parse_arguments(query)
