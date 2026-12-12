@@ -283,7 +283,6 @@ reap_jobs :: proc(running_jobs: ^[dynamic]Job) {
     for &job in running_jobs {
         state, err := os.process_wait(job.process, 100*time.Millisecond)
         if err != nil {
-            fmt.printfln("proc check error: %s", err)
             continue
         }
 
