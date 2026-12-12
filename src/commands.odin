@@ -216,7 +216,7 @@ jobs :: proc(background_jobs: ^[dynamic]Job) -> Output {
     defer strings.builder_destroy(&sb)
 
     for job, index in background_jobs {
-        most_recent_symbol := index == len(background_jobs) ? "+" : ""
+        most_recent_symbol := index == len(background_jobs)-1 ? "+" : ""
         padded_status := strings.left_justify(job.status, 24, " ")
         strings.write_string(&sb, fmt.aprintfln("[%d]%s  %s%s", index+1, most_recent_symbol, padded_status, job.command))
     }
@@ -265,7 +265,7 @@ start_background_job :: proc(args: []Arg, running_jobs: ^[dynamic]Job) -> Output
     if err != nil {
         return Output{stderr=os.error_string(err)}
     }
-    job := Job{process=process, command=strings.join(args_value[:], " "), status = "running"}
+    job := Job{process=process, command=strings.join(args_value[:], " "), status = "Running"}
     append(running_jobs, job)
 
     return Output{stdout=fmt.aprintf("[%d] %d\n", len(running_jobs), process.pid)}
@@ -280,7 +280,7 @@ check_running_jobs :: proc(running_jobs: ^[dynamic]Job) {
         }
 
         if state.exited {
-            job.status = "finished"
+            job.status = "Finished"
         }
     }
 }
