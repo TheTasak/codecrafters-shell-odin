@@ -207,3 +207,20 @@ complete :: proc(args: []Arg, registered_completions: ^map[string]string) -> Out
 jobs :: proc() -> Output {
     return Output{}
 }
+
+start_background_job :: proc(args: []Arg, running_jobs: ^[dynamic]os.Process) -> Output {
+    args_value := [dynamic]string{}
+    for arg in args {
+        append(&args_value, arg.value)
+    }
+    desc := os.Process_Desc{
+        command = args_value[:]
+    }
+    process, err := os.process_start(desc)
+    if err != nil {
+        return Output{stderr=os.error_string(err)}
+    }
+    append(running_jobs, process)
+
+    return Output{stdout=fmt.aprintf("[%d] %d\n", len(running_jobs), process.pid)}
+}

@@ -251,3 +251,7 @@ parse_flags :: proc(args: []Arg, flags: ^map[string]Flag) -> Error {
     }
     return FlagParseError.NONE
 }
+
+parse_background_job :: proc(args: ^[]Arg) -> bool {
+    return len(args) > 1 && args[len(args)-1].value == "&"
+}

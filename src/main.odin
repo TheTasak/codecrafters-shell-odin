@@ -1,11 +1,15 @@
 package main
 
+import "core:os"
 import "core:fmt"
 import "core:strings"
 
 main :: proc() {
     registered_completions := make(map[string]string)
     defer delete(registered_completions)
+
+    background_jobs := make([dynamic]os.Process)
+    defer delete(background_jobs)
 
     for {
         buf, _ := read_console(&registered_completions)
@@ -18,9 +22,17 @@ main :: proc() {
             args = args[:redirect_pos]
         }
 
+        is_background_job := parse_background_job(&args)
+        if is_background_job {
+            args = args[:len(args)-1]
+        }
+
+
         output: Output
         
-        if command == Commands[Command.EXIT] {
+        if is_background_job {
+            output = start_background_job(args, &background_jobs)
+        } else if command == Commands[Command.EXIT] {
             break
         } else if command == Commands[Command.ECHO] {
             output = echo(args[1:])
