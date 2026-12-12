@@ -34,6 +34,7 @@ Output :: struct {
 }
 
 Job :: struct {
+    id: int,
     process: os.Process,
     command: string,
     status: string
@@ -231,7 +232,7 @@ jobs :: proc(background_jobs: ^[dynamic]Job) -> Output {
         }
         padded_status := strings.left_justify(job.status, 24, " ")
         command := strings.concatenate({job.command, job.status == "Done" ? "" : " &"})
-        strings.write_string(&sb, fmt.aprintfln("[%d]%s  %s%s", index+1, most_recent_symbol, padded_status, command))
+        strings.write_string(&sb, fmt.aprintfln("[%d]%s  %s%s", job.id, most_recent_symbol, padded_status, command))
         
         if job.status == "Done" {
             jobs_to_remove[index] = true
@@ -241,7 +242,7 @@ jobs :: proc(background_jobs: ^[dynamic]Job) -> Output {
     for i := len(background_jobs)-1; i >= 0; i -= 1 {
         if i in jobs_to_remove do ordered_remove_dynamic_array(background_jobs, i)
     }
-    
+
     return Output{stdout=strings.clone(strings.to_string(sb))}
 }
 
@@ -287,7 +288,14 @@ start_background_job :: proc(args: []Arg, running_jobs: ^[dynamic]Job) -> Output
     if err != nil {
         return Output{stderr=os.error_string(err)}
     }
-    job := Job{process=process, command=strings.join(args_value[:], " "), status = "Running"}
+
+    last_job_id := len(running_jobs) > 0 ? running_jobs[len(running_jobs)-1].id : 0
+    job := Job{
+        id=last_job_id+1, 
+        process=process, 
+        command=strings.join(args_value[:], " "), 
+        status = "Running"
+    }
     append(running_jobs, job)
 
     return Output{stdout=fmt.aprintf("[%d] %d\n", len(running_jobs), process.pid)}
