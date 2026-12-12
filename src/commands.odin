@@ -287,7 +287,6 @@ reap_jobs :: proc(running_jobs: ^[dynamic]Job) {
         if err != nil {
             continue
         }
-        fmt.printfln("%x", state)
 
         if state.exited {
             job.status = "Done"
