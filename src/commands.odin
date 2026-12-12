@@ -224,9 +224,9 @@ jobs :: proc(background_jobs: ^[dynamic]Job) -> Output {
         } else {
             most_recent_symbol = " "
         }
-        is_done := job.status == "Done"
         padded_status := strings.left_justify(job.status, 24, " ")
-        strings.write_string(&sb, fmt.aprintfln("[%d]%s  %s%s%s", index+1, most_recent_symbol, padded_status, job.command, is_done ? "" : " &"))
+        command := strings.concatenate({job.command, job.status == "Done" ? "" : " &"})
+        strings.write_string(&sb, fmt.aprintfln("[%d]%s  %s%s", index+1, most_recent_symbol, padded_status, command))
     }
     return Output{stdout=strings.clone(strings.to_string(sb))}
 }
