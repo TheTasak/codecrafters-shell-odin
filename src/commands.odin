@@ -216,9 +216,16 @@ jobs :: proc(background_jobs: ^[dynamic]Job) -> Output {
     defer strings.builder_destroy(&sb)
 
     for job, index in background_jobs {
-        most_recent_symbol := index == len(background_jobs)-1 ? "+" : ""
+        most_recent_symbol : string
+        if index == len(background_jobs)-1 {
+            most_recent_symbol = "+"
+        } else if len(background_jobs) > 1 && index == len(background_jobs)-2 {
+            most_recent_symbol = "-"
+        } else {
+            most_recent_symbol = " "
+        }
         padded_status := strings.left_justify(job.status, 24, " ")
-        strings.write_string(&sb, fmt.aprintfln("[%d]%s  %s%s", index+1, most_recent_symbol, padded_status, job.command))
+        strings.write_string(&sb, fmt.aprintfln("[%d]%s  %s%s &", index+1, most_recent_symbol, padded_status, job.command))
     }
     return Output{stdout=strings.clone(strings.to_string(sb))}
 }
