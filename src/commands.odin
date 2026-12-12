@@ -217,6 +217,9 @@ jobs :: proc(background_jobs: ^[dynamic]Job) -> Output {
 
     reap_jobs(background_jobs)
 
+    jobs_to_remove := make(map[int]bool)
+    defer delete(jobs_to_remove)
+
     for job, index in background_jobs {
         most_recent_symbol : string
         if index == len(background_jobs)-1 {
@@ -229,7 +232,16 @@ jobs :: proc(background_jobs: ^[dynamic]Job) -> Output {
         padded_status := strings.left_justify(job.status, 24, " ")
         command := strings.concatenate({job.command, job.status == "Done" ? "" : " &"})
         strings.write_string(&sb, fmt.aprintfln("[%d]%s  %s%s", index+1, most_recent_symbol, padded_status, command))
+        
+        if job.status == "Done" {
+            jobs_to_remove[index] = true
+        }
     }
+
+    for i := len(background_jobs)-1; i >= 0; i -= 1 {
+        if i in jobs_to_remove do ordered_remove_dynamic_array(background_jobs, i)
+    }
+    
     return Output{stdout=strings.clone(strings.to_string(sb))}
 }
 
