@@ -1,6 +1,5 @@
 package main
 
-import "core:os"
 import "core:fmt"
 import "core:strings"
 
@@ -8,7 +7,7 @@ main :: proc() {
     registered_completions := make(map[string]string)
     defer delete(registered_completions)
 
-    background_jobs := make([dynamic]os.Process)
+    background_jobs := make([dynamic]Job)
     defer delete(background_jobs)
 
     for {
@@ -22,36 +21,16 @@ main :: proc() {
             args = args[:redirect_pos]
         }
 
+        output: Output
+        
         is_background_job := parse_background_job(&args)
         if is_background_job {
             args = args[:len(args)-1]
-        }
-
-
-        output: Output
-        
-        if is_background_job {
             output = start_background_job(args, &background_jobs)
-        } else if command == Commands[Command.EXIT] {
-            break
-        } else if command == Commands[Command.ECHO] {
-            output = echo(args[1:])
-        } else if command == Commands[Command.TYPE] {
-            output = type(args[1:])
-        } else if command == Commands[Command.PWD] {
-            output = pwd()
-        } else if command == Commands[Command.CD] {
-            output = cd(args[1:])
-        } else if command == Commands[Command.COMPLETE] {
-            output = complete(args[1:], &registered_completions)
-        } else if command == Commands[Command.JOBS] {
-            output = jobs()
         } else {
-            if path, exists := check_external(command); exists {
-                output = execute_program(args)
-            } else {
-                output = Output{stderr=fmt.aprintf("%s: command not found\n", command)}
-            }
+            c_output, exit := run_command(args, &registered_completions, &background_jobs)
+            if exit do break
+            output = c_output
         }
 
         if redirect_pos != -1 && redirect_type == STDOUT_REDIRECT {

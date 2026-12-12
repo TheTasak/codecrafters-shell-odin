@@ -1,5 +1,6 @@
 package main
 
+import "core:time"
 import "base:runtime"
 import "core:fmt"
 import "core:os"
@@ -30,6 +31,12 @@ Commands :: [Command]string {
 Output :: struct {
     stdout: string,
     stderr: string,
+}
+
+Job :: struct {
+    process: os.Process,
+    command: string,
+    status: string
 }
 
 
@@ -204,23 +211,76 @@ complete :: proc(args: []Arg, registered_completions: ^map[string]string) -> Out
     return Output{stdout=""}
 }
 
-jobs :: proc() -> Output {
-    return Output{}
+jobs :: proc(background_jobs: ^[dynamic]Job) -> Output {
+    sb := strings.builder_make()
+    defer strings.builder_destroy(&sb)
+
+    for job, index in background_jobs {
+        most_recent_symbol := index == len(background_jobs) ? "+" : ""
+        padded_status := strings.left_justify(job.status, 24, " ")
+        strings.write_string(&sb, fmt.aprintfln("[%d]%s  %s%s", index+1, most_recent_symbol, padded_status, job.command))
+    }
+    return Output{stdout=strings.clone(strings.to_string(sb))}
 }
 
-start_background_job :: proc(args: []Arg, running_jobs: ^[dynamic]os.Process) -> Output {
+run_command :: proc(args: []Arg, registered_completions: ^map[string]string, background_jobs: ^[dynamic]Job) -> (output: Output, exit: bool) {
+    command := args[0].value
+    exit_console := false
+
+    if command == Commands[Command.EXIT] {
+        exit_console = true
+    } else if command == Commands[Command.ECHO] {
+        output = echo(args[1:])
+    } else if command == Commands[Command.TYPE] {
+        output = type(args[1:])
+    } else if command == Commands[Command.PWD] {
+        output = pwd()
+    } else if command == Commands[Command.CD] {
+        output = cd(args[1:])
+    } else if command == Commands[Command.COMPLETE] {
+        output = complete(args[1:], registered_completions)
+    } else if command == Commands[Command.JOBS] {
+        output = jobs(background_jobs)
+    } else {
+        if path, exists := check_external(command); exists {
+            output = execute_program(args)
+        } else {
+            output = Output{stderr=fmt.aprintf("%s: command not found\n", command)}
+        }
+    }
+    return output, exit_console
+}
+
+start_background_job :: proc(args: []Arg, running_jobs: ^[dynamic]Job) -> Output {
     args_value := [dynamic]string{}
     for arg in args {
         append(&args_value, arg.value)
     }
     desc := os.Process_Desc{
-        command = args_value[:]
+        command = args_value[:],
+        stdout=os.stdout,
+        stderr=os.stderr
     }
     process, err := os.process_start(desc)
     if err != nil {
         return Output{stderr=os.error_string(err)}
     }
-    append(running_jobs, process)
+    job := Job{process=process, command=strings.join(args_value[:], " "), status = "running"}
+    append(running_jobs, job)
 
     return Output{stdout=fmt.aprintf("[%d] %d\n", len(running_jobs), process.pid)}
+}
+
+check_running_jobs :: proc(running_jobs: ^[dynamic]Job) {
+    for &job in running_jobs {
+        state, err := os.process_wait(job.process, 100*time.Millisecond)
+        if err != nil {
+            fmt.printfln("proc check error: %s", err)
+            continue
+        }
+
+        if state.exited {
+            job.status = "finished"
+        }
+    }
 }
