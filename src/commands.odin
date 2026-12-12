@@ -224,8 +224,9 @@ jobs :: proc(background_jobs: ^[dynamic]Job) -> Output {
         } else {
             most_recent_symbol = " "
         }
+        is_done := job.status == "Done"
         padded_status := strings.left_justify(job.status, 24, " ")
-        strings.write_string(&sb, fmt.aprintfln("[%d]%s  %s%s &", index+1, most_recent_symbol, padded_status, job.command))
+        strings.write_string(&sb, fmt.aprintfln("[%d]%s  %s%s%s", index+1, most_recent_symbol, padded_status, job.command, is_done ? "" : " &"))
     }
     return Output{stdout=strings.clone(strings.to_string(sb))}
 }
@@ -278,7 +279,7 @@ start_background_job :: proc(args: []Arg, running_jobs: ^[dynamic]Job) -> Output
     return Output{stdout=fmt.aprintf("[%d] %d\n", len(running_jobs), process.pid)}
 }
 
-check_running_jobs :: proc(running_jobs: ^[dynamic]Job) {
+reap_jobs :: proc(running_jobs: ^[dynamic]Job) {
     for &job in running_jobs {
         state, err := os.process_wait(job.process, 100*time.Millisecond)
         if err != nil {
@@ -287,7 +288,7 @@ check_running_jobs :: proc(running_jobs: ^[dynamic]Job) {
         }
 
         if state.exited {
-            job.status = "Finished"
+            job.status = "Done"
         }
     }
 }
