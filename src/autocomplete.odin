@@ -82,7 +82,6 @@ get_file_completions :: proc(prefix: string) -> [dynamic]string {
 
     file_info, err := os.read_all_directory_by_path(directory, context.allocator)
     if err != nil {
-        fmt.eprintfln("%s", err)
         return possible_compl
     }
 
@@ -166,8 +165,8 @@ search_completion :: proc(buff: [dynamic]byte, registered_completions: ^map[stri
         sort.quick_sort(uniq_compl[:])
         return strings.join(uniq_compl[:], "  "), true
     } else if len(uniq_compl) == 1 {
-        compl_value : string = is_empty_arg ? uniq_compl[0] : uniq_compl[0][len(current_arg):]
-        compl_last_char := rune(compl_value[len(compl_value)-1])
+        compl_value : string = uniq_compl[0] if is_empty_arg else uniq_compl[0][len(current_arg):]
+        compl_last_char := rune(compl_value[len(compl_value)-1]) if len(compl_value) > 0 else ' '
 
         if compl_last_char == '/' {
             return compl_value, false

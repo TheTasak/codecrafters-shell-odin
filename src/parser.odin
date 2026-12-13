@@ -1,5 +1,6 @@
 package main
 
+import "core:os"
 import "core:strings"
 import "core:unicode/utf8"
 
@@ -17,6 +18,11 @@ Arg :: struct {
     type: rune,
     start_pos: int,
     end_pos: int,
+}
+
+CommandArgs :: struct {
+    args: []Arg,
+    process: ^os.Process
 }
 
 Flag :: struct {
@@ -254,4 +260,19 @@ parse_flags :: proc(args: []Arg, flags: ^map[string]Flag) -> Error {
 
 parse_background_job :: proc(args: ^[]Arg) -> bool {
     return len(args) > 1 && args[len(args)-1].value == "&"
+}
+
+parse_pipeline :: proc(args: ^[]Arg) -> [dynamic]CommandArgs {
+    commands := make([dynamic]CommandArgs)
+
+    last_command_end := 0
+
+    for arg, index in args {
+        if arg.value == "|" {
+            append(&commands, CommandArgs{args=args[last_command_end:index]})
+            last_command_end = index + 1
+        }
+    }
+    append(&commands, CommandArgs{args=args[last_command_end:]})
+    return commands
 }
